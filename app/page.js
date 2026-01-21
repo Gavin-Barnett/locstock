@@ -34,6 +34,9 @@ export default function Home() {
   // Hot stocks state
   const [hotStocks, setHotStocks] = useState([])
 
+  // Dividend state
+  const [dividend, setDividend] = useState(null)
+
   // Fetch hot stocks on page load
   useEffect(() => {
     async function fetchHotStocks() {
@@ -106,17 +109,19 @@ export default function Home() {
 
     try {
       // Fetch all data in parallel for speed
-      const [quoteRes, candlesRes, newsRes, recRes] = await Promise.all([
+      const [quoteRes, candlesRes, newsRes, recRes, dividendRes] = await Promise.all([
         fetch(`/api/quote?symbol=${symbol}`),
         fetch(`/api/candles?symbol=${symbol}&range=${timeRange}`),
         fetch(`/api/news?symbol=${symbol}`),
-        fetch(`/api/recommendation?symbol=${symbol}`)
+        fetch(`/api/recommendation?symbol=${symbol}`),
+        fetch(`/api/dividend?symbol=${symbol}`)
       ])
 
       const quoteData = await quoteRes.json()
       const candlesData = await candlesRes.json()
       const newsData = await newsRes.json()
       const recData = await recRes.json()
+      const dividendData = await dividendRes.json()
 
       // Check for errors
       if (quoteData.error) {
@@ -129,6 +134,7 @@ export default function Home() {
       setCandles(candlesData.candles || [])
       setNews(newsData.articles || [])
       setSentiment(recData)
+      setDividend(dividendData)
     } catch (err) {
       setError('Failed to load stock data. Please try again.')
     }
@@ -307,6 +313,11 @@ export default function Home() {
                   )
                 })()}
               </div>
+              {dividend?.hasDividend && (
+                <div className="dividend-info">
+                  Dividend Yield: {dividend.dividendYield}%
+                </div>
+              )}
             </div>
 
             {/* Chart Section */}

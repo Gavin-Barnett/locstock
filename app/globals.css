@@ -148,6 +148,12 @@ body {
   font-weight: 500;
 }
 
+.dividend-info {
+  font-size: 0.9rem;
+  color: #666;
+  margin-top: 8px;
+}
+
 .stock-change.positive {
   background: #e8f5e9;
   color: #2e7d32;
@@ -441,6 +447,10 @@ body.dark-mode {
 
 .container.dark .stock-price {
   color: #fff;
+}
+
+.container.dark .dividend-info {
+  color: #aaa;
 }
 
 .container.dark .section-title {
