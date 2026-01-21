@@ -1,4 +1,4 @@
-// This endpoint gets dividend yield data from Yahoo Finance
+// This endpoint gets dividend yield data from Finnhub
 
 export async function GET(request) {
   const { searchParams } = new URL(request.url)
@@ -8,45 +8,31 @@ export async function GET(request) {
     return Response.json({ error: 'Symbol is required' }, { status: 400 })
   }
 
-  try {
-    // Yahoo Finance API for stock summary including dividend yield
-    const url = `https://query1.finance.yahoo.com/v10/finance/quoteSummary/${symbol}?modules=summaryDetail`
+  const apiKey = process.env.FINNHUB_API_KEY
 
-    const response = await fetch(url, {
-      headers: {
-        'User-Agent': 'Mozilla/5.0'
-      }
-    })
+  try {
+    // Use Finnhub's basic financials endpoint which includes dividend yield
+    const url = `https://finnhub.io/api/v1/stock/metric?symbol=${symbol}&metric=all&token=${apiKey}`
+
+    const response = await fetch(url)
 
     if (!response.ok) {
-      console.log('Yahoo Finance dividend error:', response.status)
+      console.log('Finnhub dividend error:', response.status)
       return Response.json({ hasDividend: false })
     }
 
     const data = await response.json()
-    const summaryDetail = data?.quoteSummary?.result?.[0]?.summaryDetail
 
-    if (!summaryDetail) {
+    // Finnhub returns dividendYieldIndicatedAnnual as a percentage already
+    const dividendYield = data?.metric?.dividendYieldIndicatedAnnual
+
+    if (!dividendYield || dividendYield === 0) {
       return Response.json({ hasDividend: false })
     }
-
-    // dividendYield is returned as a decimal (e.g., 0.0052 for 0.52%)
-    const dividendYield = summaryDetail.dividendYield?.raw
-    const trailingAnnualDividendYield = summaryDetail.trailingAnnualDividendYield?.raw
-
-    // Use dividendYield if available, otherwise use trailingAnnualDividendYield
-    const yield_ = dividendYield || trailingAnnualDividendYield
-
-    if (!yield_ || yield_ === 0) {
-      return Response.json({ hasDividend: false })
-    }
-
-    // Convert to percentage
-    const yieldPercent = (yield_ * 100).toFixed(2)
 
     return Response.json({
       hasDividend: true,
-      dividendYield: yieldPercent
+      dividendYield: dividendYield.toFixed(2)
     })
   } catch (error) {
     console.log('Dividend fetch error:', error.message)
